@@ -1,0 +1,1383 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NutriTrack - Suivi Quotidien & Macros</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Scanner de code-barres open source (html5-qrcode) -->
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#f0fdf4',
+                            100: '#dcfce7',
+                            500: '#10b981',
+                            600: '#059669',
+                            700: '#047857',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased selection:bg-emerald-100 selection:text-emerald-900 pb-16">
+
+    <!-- Conteneur principal centré -->
+    <div class="max-w-[680px] mx-auto px-4 pt-5 sm:pt-8">
+
+        <!-- En-tête : Titre & Navigation Date -->
+        <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white shadow-sm">
+                        <i data-lucide="leaf" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-xl font-extrabold tracking-tight text-slate-900 leading-none">NutriTrack</h1>
+                        <p class="text-xs text-slate-500 font-medium mt-0.5">Journal nutritionnel</p>
+                    </div>
+                </div>
+                
+                <!-- Bouton Objectifs Mobile -->
+                <button onclick="toggleGoalsPanel()" class="sm:hidden inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-semibold shadow-sm hover:bg-slate-50 active:scale-95 transition">
+                    <i data-lucide="target" class="w-3.5 h-3.5 text-emerald-600"></i>
+                    <span>Objectifs</span>
+                </button>
+            </div>
+
+            <!-- Sélecteur de date & Actions -->
+            <div class="flex items-center justify-between sm:justify-end gap-2">
+                <div class="flex items-center bg-white border border-slate-200/80 rounded-2xl p-1 shadow-sm flex-1 sm:flex-initial justify-between">
+                    <button onclick="changeDate(-1)" class="p-2 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition active:scale-95" title="Jour précédent">
+                        <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                    </button>
+                    <button onclick="goToToday()" id="current-date-label" class="px-3 py-1 text-sm font-semibold text-slate-800 hover:text-emerald-600 transition">
+                        Aujourd'hui
+                    </button>
+                    <button onclick="changeDate(1)" class="p-2 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition active:scale-95" title="Jour suivant">
+                        <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <!-- Bouton Objectifs Desktop -->
+                <button onclick="toggleGoalsPanel()" class="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-2xl bg-white border border-slate-200/80 text-slate-700 text-xs font-semibold shadow-sm hover:bg-slate-50 hover:border-slate-300 active:scale-95 transition">
+                    <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-emerald-600"></i>
+                    <span>Objectifs</span>
+                </button>
+
+                <!-- Bouton Réinitialiser la journée -->
+                <button onclick="openResetConfirm()" class="p-2.5 rounded-2xl bg-white border border-slate-200/80 text-slate-400 hover:text-rose-600 hover:border-rose-200 hover:bg-rose-50/50 shadow-sm transition active:scale-95" title="Vider la journée">
+                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- Panneau dépliable : Édition des Objectifs -->
+        <section id="goals-panel" class="hidden mb-6 bg-white rounded-3xl p-5 border border-slate-200/80 shadow-sm transition-all">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2">
+                    <div class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                        <i data-lucide="target" class="w-4 h-4"></i>
+                    </div>
+                    <h2 class="text-sm font-bold text-slate-900">Mes objectifs quotidiens</h2>
+                </div>
+                <button onclick="toggleGoalsPanel()" class="text-slate-400 hover:text-slate-600 p-1">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div>
+                    <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">Calories (kcal)</label>
+                    <input type="number" id="goal-kcal" min="500" max="10000" step="10" oninput="updateGoals()" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-semibold uppercase tracking-wider text-sky-600 mb-1">Glucides (g)</label>
+                    <input type="number" id="goal-carbs" min="0" max="1500" step="1" oninput="updateGoals()" class="w-full px-3 py-2 rounded-xl bg-sky-50/40 border border-sky-200/70 text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-semibold uppercase tracking-wider text-amber-600 mb-1">Lipides (g)</label>
+                    <input type="number" id="goal-fat" min="0" max="500" step="1" oninput="updateGoals()" class="w-full px-3 py-2 rounded-xl bg-amber-50/40 border border-amber-200/70 text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 transition">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-semibold uppercase tracking-wider text-emerald-600 mb-1">Protéines (g)</label>
+                    <input type="number" id="goal-protein" min="0" max="600" step="1" oninput="updateGoals()" class="w-full px-3 py-2 rounded-xl bg-emerald-50/40 border border-emerald-200/70 text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition">
+                </div>
+            </div>
+            <p class="text-[11px] text-slate-400 mt-3 flex items-center gap-1">
+                <i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-500"></i>
+                Sauvegarde automatique dans votre navigateur.
+            </p>
+        </section>
+
+        <!-- Carte Principale : Résumé Calories & 3 Anneaux Macros -->
+        <section class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200/70 shadow-sm mb-6">
+            
+            <!-- Ligne Générale : Calories -->
+            <div class="mb-6">
+                <div class="flex items-end justify-between mb-2">
+                    <div>
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Calories consommées</span>
+                        <div class="flex items-baseline gap-1.5 mt-0.5">
+                            <span id="summary-kcal-consumed" class="text-3xl font-extrabold text-slate-900 tracking-tight">0</span>
+                            <span class="text-sm font-medium text-slate-400">/ <span id="summary-kcal-goal">2000</span> kcal</span>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <span id="summary-kcal-remaining-label" class="text-xs font-medium text-slate-500 block">Restantes</span>
+                        <span id="summary-kcal-remaining" class="text-lg font-bold text-emerald-600">2000 kcal</span>
+                    </div>
+                </div>
+
+                <!-- Barre de progression fluide -->
+                <div class="w-full h-3.5 bg-slate-100 rounded-full overflow-hidden p-0.5">
+                    <div id="kcal-progress-bar" class="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 transition-all duration-500 ease-out" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <!-- Séparateur subtil -->
+            <div class="h-px bg-slate-100 mb-6"></div>
+
+            <!-- 3 Diagrammes en cercles : Glucides, Lipides, Protéines -->
+            <div class="grid grid-cols-3 gap-2 sm:gap-6">
+                
+                <!-- Cercle 1 : Glucides (Sky / Cyan) -->
+                <div class="flex flex-col items-center text-center">
+                    <div class="relative w-24 h-24 sm:w-28 sm:h-28 flex items-center justify-center">
+                        <svg class="w-full h-full -rotate-90 transform" viewBox="0 0 100 100">
+                            <circle cx="50" cy="50" r="40" stroke="currentColor" stroke-width="8" fill="transparent" class="text-sky-100" />
+                            <circle id="ring-carbs" cx="50" cy="50" r="40" stroke="currentColor" stroke-width="8" fill="transparent"
+                                stroke-dasharray="251.327" stroke-dashoffset="251.327" stroke-linecap="round"
+                                class="text-sky-500 transition-all duration-700 ease-out" />
+                        </svg>
+                        <div class="absolute inset-0 flex flex-col items-center justify-center">
+                            <span id="pct-carbs" class="text-base sm:text-lg font-extrabold text-slate-800 leading-none">0%</span>
+                            <span class="text-[10px] font-semibold text-sky-600 uppercase tracking-wide mt-1">Glucides</span>
+                        </div>
+                    </div>
+                    <div class="mt-2">
+                        <span id="val-carbs" class="text-xs sm:text-sm font-bold text-slate-800">0</span>
+                        <span class="text-xs text-slate-400 font-medium">/ <span id="target-carbs">220</span>g</span>
+                    </div>
+                </div>
+
+                <!-- Cercle 2 : Lipides (Amber / Jaune) -->
+                <div class="flex flex-col items-center text-center">
+                    <div class="relative w-24 h-24 sm:w-28 sm:h-28 flex items-center justify-center">
+                        <svg class="w-full h-full -rotate-90 transform" viewBox="0 0 100 100">
+                            <circle cx="50" cy="50" r="40" stroke="currentColor" stroke-width="8" fill="transparent" class="text-amber-100" />
+                            <circle id="ring-fat" cx="50" cy="50" r="40" stroke="currentColor" stroke-width="8" fill="transparent"
+                                stroke-dasharray="251.327" stroke-dashoffset="251.327" stroke-linecap="round"
+                                class="text-amber-500 transition-all duration-700 ease-out" />
+                        </svg>
+                        <div class="absolute inset-0 flex flex-col items-center justify-center">
+                            <span id="pct-fat" class="text-base sm:text-lg font-extrabold text-slate-800 leading-none">0%</span>
+                            <span class="text-[10px] font-semibold text-amber-600 uppercase tracking-wide mt-1">Lipides</span>
+                        </div>
+                    </div>
+                    <div class="mt-2">
+                        <span id="val-fat" class="text-xs sm:text-sm font-bold text-slate-800">0</span>
+                        <span class="text-xs text-slate-400 font-medium">/ <span id="target-fat">70</span>g</span>
+                    </div>
+                </div>
+
+                <!-- Cercle 3 : Protéines (Emerald / Vert) -->
+                <div class="flex flex-col items-center text-center">
+                    <div class="relative w-24 h-24 sm:w-28 sm:h-28 flex items-center justify-center">
+                        <svg class="w-full h-full -rotate-90 transform" viewBox="0 0 100 100">
+                            <circle cx="50" cy="50" r="40" stroke="currentColor" stroke-width="8" fill="transparent" class="text-emerald-100" />
+                            <circle id="ring-protein" cx="50" cy="50" r="40" stroke="currentColor" stroke-width="8" fill="transparent"
+                                stroke-dasharray="251.327" stroke-dashoffset="251.327" stroke-linecap="round"
+                                class="text-emerald-500 transition-all duration-700 ease-out" />
+                        </svg>
+                        <div class="absolute inset-0 flex flex-col items-center justify-center">
+                            <span id="pct-protein" class="text-base sm:text-lg font-extrabold text-slate-800 leading-none">0%</span>
+                            <span class="text-[10px] font-semibold text-emerald-600 uppercase tracking-wide mt-1">Protéines</span>
+                        </div>
+                    </div>
+                    <div class="mt-2">
+                        <span id="val-protein" class="text-xs sm:text-sm font-bold text-slate-800">0</span>
+                        <span class="text-xs text-slate-400 font-medium">/ <span id="target-protein">140</span>g</span>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- Les 4 Catégories de Repas -->
+        <main id="meals-container" class="space-y-4">
+            <!-- Généré dynamiquement par JavaScript -->
+        </main>
+
+    </div>
+
+    <!-- MODALE : Ajouter un aliment / Bibliothèque -->
+    <div id="food-modal" class="fixed inset-0 z-50 hidden">
+        <!-- Fond flouté -->
+        <div onclick="closeFoodModal()" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs transition-opacity"></div>
+        
+        <!-- Conteneur de la modale -->
+        <div class="fixed inset-x-0 bottom-0 sm:inset-0 sm:flex sm:items-center sm:justify-center p-0 sm:p-4 pointer-events-none">
+            <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-100 pointer-events-auto max-h-[90vh] flex flex-col overflow-hidden">
+                
+                <!-- En-tête Modale -->
+                <div class="px-5 pt-5 pb-3 border-b border-slate-100 flex items-center justify-between">
+                    <div>
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-600" id="modal-meal-badge">Petit déjeuner</span>
+                        <h3 class="text-lg font-extrabold text-slate-900">Ajouter un aliment</h3>
+                    </div>
+                    <button onclick="closeFoodModal()" class="p-2 rounded-full bg-slate-100 text-slate-500 hover:text-slate-800 hover:bg-slate-200 transition">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+
+                <!-- Onglets -->
+                <div class="px-5 pt-3">
+                    <div class="grid grid-cols-3 p-1 bg-slate-100 rounded-2xl gap-1">
+                        <button id="tab-btn-library" onclick="switchModalTab('library')" class="py-2 px-2 rounded-xl text-xs font-bold bg-white text-slate-900 shadow-xs transition">
+                            Mes aliments
+                        </button>
+                        <button id="tab-btn-scan" onclick="switchModalTab('scan')" class="py-2 px-2 rounded-xl text-xs font-semibold text-slate-500 hover:text-slate-800 transition flex items-center justify-center gap-1.5">
+                            <i data-lucide="scan-barcode" class="w-3.5 h-3.5 text-emerald-600"></i>
+                            <span>Scanner</span>
+                        </button>
+                        <button id="tab-btn-create" onclick="switchModalTab('create')" class="py-2 px-2 rounded-xl text-xs font-semibold text-slate-500 hover:text-slate-800 transition">
+                            + Créer
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Contenu Défilant -->
+                <div class="p-5 overflow-y-auto flex-1">
+                    
+                    <!-- ONGLET 1 : BIBLIOTHÈQUE D'ALIMENTS -->
+                    <div id="tab-content-library" class="space-y-4">
+                        <!-- Barre de recherche + Bouton rapide Scanner -->
+                        <div class="flex gap-2">
+                            <div class="relative flex-1">
+                                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                                <input type="text" id="library-search" oninput="renderLibraryList()" placeholder="Rechercher un aliment..." 
+                                    class="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition">
+                            </div>
+                            <button type="button" onclick="switchModalTab('scan')" class="px-3.5 py-2.5 rounded-2xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 text-xs font-bold flex items-center gap-1.5 shrink-0 transition active:scale-95" title="Scanner un code-barres">
+                                <i data-lucide="scan-barcode" class="w-4 h-4"></i>
+                                <span class="hidden sm:inline">Scanner</span>
+                            </button>
+                        </div>
+
+                        <!-- Zone de sélection & ajustement du grammage (affichée quand un aliment est cliqué) -->
+                        <div id="selected-food-box" class="hidden bg-emerald-50/70 border border-emerald-200 rounded-2xl p-4 space-y-3">
+                            <div class="flex items-start justify-between">
+                                <div>
+                                    <h4 id="sel-food-name" class="font-bold text-slate-900 text-sm">Blanc de poulet</h4>
+                                    <p id="sel-food-base" class="text-xs text-slate-500">Pour 100g : 165 kcal • G: 0g • L: 3.6g • P: 31g</p>
+                                </div>
+                                <button onclick="clearSelectedFood()" class="text-slate-400 hover:text-slate-600 p-1">
+                                    <i data-lucide="x" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+
+                            <div class="flex items-center gap-3">
+                                <div class="flex-1">
+                                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">Quantité consommée (g)</label>
+                                    <div class="relative">
+                                        <input type="number" id="sel-food-grams" value="100" min="1" max="5000" oninput="updateSelectedPreview()" 
+                                            class="w-full px-3 py-2 rounded-xl bg-white border border-emerald-300 text-sm font-extrabold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                        <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">g</span>
+                                    </div>
+                                </div>
+                                <!-- Raccourcis grammage -->
+                                <div class="flex gap-1.5 pt-5">
+                                    <button type="button" onclick="setQuickGrams(50)" class="px-2.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50">50g</button>
+                                    <button type="button" onclick="setQuickGrams(100)" class="px-2.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50">100g</button>
+                                    <button type="button" onclick="setQuickGrams(150)" class="px-2.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50">150g</button>
+                                </div>
+                            </div>
+
+                            <!-- Aperçu calculé en direct -->
+                            <div class="grid grid-cols-4 gap-2 bg-white rounded-xl p-2.5 border border-emerald-100 text-center">
+                                <div>
+                                    <span class="block text-[10px] font-semibold text-slate-400">Calories</span>
+                                    <span id="prev-kcal" class="text-xs font-extrabold text-slate-900">165 kcal</span>
+                                </div>
+                                <div>
+                                    <span class="block text-[10px] font-semibold text-sky-600">Glucides</span>
+                                    <span id="prev-carbs" class="text-xs font-bold text-slate-800">0g</span>
+                                </div>
+                                <div>
+                                    <span class="block text-[10px] font-semibold text-amber-600">Lipides</span>
+                                    <span id="prev-fat" class="text-xs font-bold text-slate-800">3.6g</span>
+                                </div>
+                                <div>
+                                    <span class="block text-[10px] font-semibold text-emerald-600">Protéines</span>
+                                    <span id="prev-protein" class="text-xs font-bold text-slate-800">31g</span>
+                                </div>
+                            </div>
+
+                            <button onclick="confirmAddFromLibrary()" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-sm active:scale-[0.99] transition flex items-center justify-center gap-2">
+                                <i data-lucide="plus" class="w-4 h-4"></i>
+                                <span>Ajouter au repas</span>
+                            </button>
+                        </div>
+
+                        <!-- Liste des aliments enregistrés -->
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-xs font-semibold text-slate-400">Aliments disponibles (<span id="library-count">0</span>)</span>
+                                <span class="text-[11px] text-slate-400">Valeurs pour 100g</span>
+                            </div>
+                            <div id="library-list" class="space-y-2 max-h-64 overflow-y-auto pr-1">
+                                <!-- Injecté par JS -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ONGLET 2 : SCANNER CODE-BARRES (OPEN FOOD FACTS) -->
+                    <div id="tab-content-scan" class="hidden space-y-4">
+                        
+                        <!-- Zone Caméra / Lecteur -->
+                        <div id="scanner-ui-wrapper" class="space-y-3">
+                            <div class="relative rounded-2xl overflow-hidden bg-slate-900 border border-slate-200 min-h-[210px] flex flex-col items-center justify-center">
+                                <!-- Conteneur vidéo html5-qrcode -->
+                                <div id="qr-reader" class="w-full"></div>
+                                
+                                <!-- État initial avant activation caméra -->
+                                <div id="scanner-placeholder" class="p-6 text-center space-y-3">
+                                    <div class="w-12 h-12 rounded-2xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center mx-auto">
+                                        <i data-lucide="camera" class="w-6 h-6"></i>
+                                    </div>
+                                    <div>
+                                        <p class="text-sm font-bold text-white">Scanner un produit alimentaire</p>
+                                        <p class="text-xs text-slate-400 mt-0.5">Lecture instantanée via Open Food Facts</p>
+                                    </div>
+                                    <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+                                        <button type="button" onclick="startCameraScanner()" class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5">
+                                            <i data-lucide="video" class="w-4 h-4"></i>
+                                            <span>Activer la caméra</span>
+                                        </button>
+                                        <label class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold cursor-pointer transition flex items-center gap-1.5 border border-slate-700">
+                                            <i data-lucide="image" class="w-4 h-4"></i>
+                                            <span>Photo</span>
+                                            <input type="file" id="qr-file-input" accept="image/*" onchange="handleScanFromFile(event)" class="hidden">
+                                        </label>
+                                    </div>
+                                </div>
+
+                                <!-- Bouton Arrêter la caméra -->
+                                <button type="button" id="btn-stop-camera" onclick="stopCameraScanner()" class="hidden absolute top-3 right-3 z-20 px-3 py-1.5 rounded-xl bg-slate-900/80 hover:bg-rose-600 text-white text-xs font-bold backdrop-blur-xs transition flex items-center gap-1">
+                                    <i data-lucide="video-off" class="w-3.5 h-3.5"></i>
+                                    <span>Arrêter</span>
+                                </button>
+                            </div>
+
+                            <!-- Saisie manuelle du code-barres -->
+                            <form onsubmit="handleManualBarcodeSubmit(event)" class="flex gap-2">
+                                <div class="relative flex-1">
+                                    <i data-lucide="barcode" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                                    <input type="text" id="manual-barcode-input" inputmode="numeric" pattern="[0-9]*" placeholder="Ou saisir le code-barres (ex: 3017620422003)" 
+                                        class="w-full pl-10 pr-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500">
+                                </div>
+                                <button type="submit" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-emerald-600 text-white text-xs font-bold transition shrink-0">
+                                    Chercher
+                                </button>
+                            </form>
+
+                            <!-- Exemples rapides pour tester sans caméra -->
+                            <div class="pt-1">
+                                <span class="block text-[11px] font-semibold text-slate-400 mb-1.5">Tester avec un produit français :</span>
+                                <div class="flex flex-wrap gap-1.5">
+                                    <button type="button" onclick="fetchOpenFoodFacts('3017620422003')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-slate-600 text-[11px] font-medium transition">
+                                        Nutella (3017620422003)
+                                    </button>
+                                    <button type="button" onclick="fetchOpenFoodFacts('3228857000166')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-slate-600 text-[11px] font-medium transition">
+                                        Pain de mie Harrys
+                                    </button>
+                                    <button type="button" onclick="fetchOpenFoodFacts('3033490004743')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-slate-600 text-[11px] font-medium transition">
+                                        Skyr Danone
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- État de chargement API -->
+                        <div id="scan-loading" class="hidden py-8 text-center space-y-2.5">
+                            <div class="w-8 h-8 border-3 border-emerald-500 border-t-transparent rounded-full animate-spin mx-auto"></div>
+                            <p class="text-xs font-semibold text-slate-600">Recherche sur Open Food Facts...</p>
+                        </div>
+
+                        <!-- Message d'erreur scan / produit introuvable -->
+                        <div id="scan-error" class="hidden p-4 rounded-2xl bg-rose-50 border border-rose-200 text-center space-y-2">
+                            <p id="scan-error-text" class="text-xs font-semibold text-rose-700">Produit introuvable.</p>
+                            <div class="flex justify-center gap-2">
+                                <button type="button" onclick="resetScanState()" class="px-3 py-1.5 rounded-xl bg-white border border-rose-200 text-rose-700 text-xs font-bold hover:bg-rose-100/50 transition">
+                                    Réessayer
+                                </button>
+                                <button type="button" onclick="switchModalTab('create')" class="px-3 py-1.5 rounded-xl bg-rose-600 text-white text-xs font-bold hover:bg-rose-700 transition">
+                                    Créer manuellement
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Fiche Produit Trouvé (Editable avant ajout) -->
+                        <form id="scan-result-form" onsubmit="handleConfirmScannedFood(event)" class="hidden bg-emerald-50/50 border border-emerald-200 rounded-2xl p-4 space-y-3.5">
+                            <div class="flex items-start gap-3">
+                                <img id="scan-prod-img" src="" alt="Produit" class="w-14 h-14 rounded-xl object-contain bg-white border border-slate-200 p-1 shrink-0 hidden" onerror="this.classList.add('hidden')">
+                                <div class="min-w-0 flex-1">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <span id="scan-prod-barcode" class="text-[10px] font-mono font-semibold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-md">EAN</span>
+                                        <button type="button" onclick="resetScanState()" class="text-xs font-semibold text-slate-400 hover:text-slate-700 underline">
+                                            Nouveau scan
+                                        </button>
+                                    </div>
+                                    <input type="text" id="scan-prod-name" required class="mt-1.5 w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-sm font-bold text-slate-900 focus:outline-none focus:border-emerald-500">
+                                </div>
+                            </div>
+
+                            <div class="bg-white rounded-xl p-3 border border-slate-200/80 space-y-2">
+                                <span class="block text-[11px] font-bold text-slate-500">Valeurs pour 100g (ajustables) :</span>
+                                <div class="grid grid-cols-4 gap-2">
+                                    <div>
+                                        <label class="block text-[10px] font-semibold text-slate-400 mb-0.5">Kcal</label>
+                                        <input type="number" id="scan-prod-kcal" step="0.1" min="0" required oninput="updateScannedPreview()" class="w-full px-2 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs font-extrabold text-slate-900">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[10px] font-semibold text-sky-600 mb-0.5">Gluc. (g)</label>
+                                        <input type="number" id="scan-prod-carbs" step="0.1" min="0" required oninput="updateScannedPreview()" class="w-full px-2 py-1.5 rounded-lg bg-sky-50/40 border border-sky-200 text-xs font-bold text-slate-900">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[10px] font-semibold text-amber-600 mb-0.5">Lip. (g)</label>
+                                        <input type="number" id="scan-prod-fat" step="0.1" min="0" required oninput="updateScannedPreview()" class="w-full px-2 py-1.5 rounded-lg bg-amber-50/40 border border-amber-200 text-xs font-bold text-slate-900">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[10px] font-semibold text-emerald-600 mb-0.5">Prot. (g)</label>
+                                        <input type="number" id="scan-prod-protein" step="0.1" min="0" required oninput="updateScannedPreview()" class="w-full px-2 py-1.5 rounded-lg bg-emerald-50/40 border border-emerald-200 text-xs font-bold text-slate-900">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="flex items-center gap-3">
+                                <div class="flex-1">
+                                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">Quantité consommée (g)</label>
+                                    <input type="number" id="scan-prod-grams" value="100" min="1" max="5000" required oninput="updateScannedPreview()" 
+                                        class="w-full px-3 py-2 rounded-xl bg-white border border-emerald-300 text-sm font-extrabold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                </div>
+                                <div class="text-right pt-4">
+                                    <span class="block text-[10px] font-semibold text-slate-400">Total portion</span>
+                                    <span id="scan-portion-summary" class="text-xs font-extrabold text-emerald-700">0 kcal</span>
+                                </div>
+                            </div>
+
+                            <label class="flex items-center gap-2 cursor-pointer select-none">
+                                <input type="checkbox" id="scan-save-lib" checked class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 border-slate-300">
+                                <span class="text-xs font-medium text-slate-700">Enregistrer dans « Mes aliments »</span>
+                            </label>
+
+                            <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-sm active:scale-[0.99] transition flex items-center justify-center gap-2">
+                                <i data-lucide="check" class="w-4 h-4"></i>
+                                <span>Ajouter au repas</span>
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- ONGLET 3 : CRÉER UN NOUVEL ALIMENT -->
+                    <form id="tab-content-create" onsubmit="handleCreateNewFood(event)" class="hidden space-y-4">
+                        <div class="flex items-center justify-between bg-slate-50 p-3 rounded-2xl border border-slate-200/70">
+                            <span class="text-xs font-medium text-slate-600">Produit emballé avec code-barres ?</span>
+                            <button type="button" onclick="switchModalTab('scan')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 transition">
+                                <i data-lucide="scan-barcode" class="w-3.5 h-3.5"></i>
+                                <span>Scanner</span>
+                            </button>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Nom de l'aliment *</label>
+                            <input type="text" id="new-food-name" required placeholder="Ex: Yaourt grec 0%, Pain complet..." 
+                                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500">
+                        </div>
+
+                        <div class="bg-slate-50 p-3.5 rounded-2xl border border-slate-200/70 space-y-3">
+                            <span class="block text-xs font-bold text-slate-600">Valeurs nutritionnelles pour 100g :</span>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-slate-500 mb-1">Calories (kcal) *</label>
+                                    <input type="number" id="new-food-kcal" required min="0" max="1000" step="0.1" placeholder="Ex: 120"
+                                        class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-sm font-bold text-slate-900 focus:outline-none focus:border-emerald-500">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-sky-600 mb-1">Glucides (g) *</label>
+                                    <input type="number" id="new-food-carbs" required min="0" max="100" step="0.1" placeholder="Ex: 15"
+                                        class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-sm font-bold text-slate-900 focus:outline-none focus:border-sky-500">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-amber-600 mb-1">Lipides (g) *</label>
+                                    <input type="number" id="new-food-fat" required min="0" max="100" step="0.1" placeholder="Ex: 2.5"
+                                        class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-sm font-bold text-slate-900 focus:outline-none focus:border-amber-500">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-emerald-600 mb-1">Protéines (g) *</label>
+                                    <input type="number" id="new-food-protein" required min="0" max="100" step="0.1" placeholder="Ex: 10"
+                                        class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-sm font-bold text-slate-900 focus:outline-none focus:border-emerald-500">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Quantité consommée maintenant (g) *</label>
+                            <input type="number" id="new-food-grams" required value="100" min="1" max="5000"
+                                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold text-slate-900 focus:outline-none focus:border-emerald-500">
+                        </div>
+
+                        <label class="flex items-center gap-2.5 cursor-pointer select-none p-2 rounded-xl hover:bg-slate-50">
+                            <input type="checkbox" id="new-food-save-lib" checked class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 border-slate-300">
+                            <span class="text-xs font-medium text-slate-700">Enregistrer dans ma bibliothèque pour réutiliser plus tard</span>
+                        </label>
+
+                        <button type="submit" class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-sm active:scale-[0.99] transition">
+                            Enregistrer et ajouter au repas
+                        </button>
+                    </form>
+
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODALE DE CONFIRMATION : Réinitialiser la journée -->
+    <div id="reset-modal" class="fixed inset-0 z-50 hidden">
+        <div onclick="closeResetConfirm()" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs"></div>
+        <div class="fixed inset-0 flex items-center justify-center p-4 pointer-events-none">
+            <div class="bg-white w-full max-w-sm rounded-3xl p-6 shadow-xl border border-slate-100 pointer-events-auto text-center">
+                <div class="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center mx-auto mb-3">
+                    <i data-lucide="trash-2" class="w-6 h-6"></i>
+                </div>
+                <h3 class="text-base font-extrabold text-slate-900 mb-1">Vider cette journée ?</h3>
+                <p class="text-xs text-slate-500 mb-5">Tous les aliments enregistrés pour cette date seront supprimés. Votre bibliothèque d'aliments reste intacte.</p>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <button onclick="closeResetConfirm()" class="py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+                        Annuler
+                    </button>
+                    <button onclick="confirmResetDay()" class="py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition">
+                        Oui, vider
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notification Toast discret -->
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-300">
+        <div class="bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg flex items-center gap-2">
+            <i data-lucide="check" class="w-3.5 h-3.5 text-emerald-400"></i>
+            <span id="toast-message">Aliment ajouté</span>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // CONFIGURATION & ÉTAT DE L'APPLICATION
+        // ==========================================
+        const STORAGE_KEYS = {
+            GOALS: 'nutritrack_goals_v1',
+            LIBRARY: 'nutritrack_library_v1',
+            LOGS: 'nutritrack_logs_v1'
+        };
+
+        const MEAL_CATEGORIES = [
+            { id: 'breakfast', label: 'Petit déjeuner', icon: 'sunrise', color: 'text-amber-500', bg: 'bg-amber-50' },
+            { id: 'lunch', label: 'Déjeuner', icon: 'sun', color: 'text-orange-500', bg: 'bg-orange-50' },
+            { id: 'dinner', label: 'Dîner', icon: 'moon', color: 'text-indigo-500', bg: 'bg-indigo-50' },
+            { id: 'snack', label: 'Collation', icon: 'apple', color: 'text-emerald-500', bg: 'bg-emerald-50' }
+        ];
+
+        // Aliments par défaut pour une utilisation immédiate
+        const DEFAULT_LIBRARY = [
+            { id: 'f1', name: 'Blanc de poulet (cuit)', kcal: 165, carbs: 0, fat: 3.6, protein: 31 },
+            { id: 'f2', name: 'Riz basmati (cuit)', kcal: 130, carbs: 28, fat: 0.3, protein: 2.7 },
+            { id: 'f3', name: 'Œuf entier (calibre moyen)', kcal: 145, carbs: 0.7, fat: 10.3, protein: 12.6 },
+            { id: 'f4', name: 'Flocons d\'avoine', kcal: 379, carbs: 67.7, fat: 6.5, protein: 13.2 },
+            { id: 'f5', name: 'Banane fraîche', kcal: 89, carbs: 22.8, fat: 0.3, protein: 1.1 },
+            { id: 'f6', name: 'Huile d\'olive vierge', kcal: 884, carbs: 0, fat: 100, protein: 0 },
+            { id: 'f7', name: 'Fromage blanc 0%', kcal: 48, carbs: 4.1, fat: 0.2, protein: 7.5 },
+            { id: 'f8', name: 'Amandes entières', kcal: 579, carbs: 21.6, fat: 49.9, protein: 21.2 },
+            { id: 'f9', name: 'Pavé de saumon', kcal: 208, carbs: 0, fat: 13.4, protein: 20.4 },
+            { id: 'f10', name: 'Pain complet', kcal: 247, carbs: 41.3, fat: 3.4, protein: 13.0 }
+        ];
+
+        const DEFAULT_GOALS = {
+            kcal: 2000,
+            carbs: 220,
+            fat: 70,
+            protein: 140
+        };
+
+        // État courant
+        let currentDate = new Date();
+        let goals = { ...DEFAULT_GOALS };
+        let library = [];
+        let logs = {}; // Structure: { "YYYY-MM-DD": { breakfast: [...], lunch: [...], dinner: [...], snack: [...] } }
+        
+        let activeMealId = 'breakfast';
+        let selectedLibraryFoodId = null;
+        let html5QrScanner = null;
+        let isScanningCamera = false;
+
+        // ==========================================
+        // INITIALISATION & PERSISTANCE
+        // ==========================================
+        function initApp() {
+            loadFromStorage();
+            populateGoalInputs();
+            renderAll();
+            lucide.createIcons();
+        }
+
+        function loadFromStorage() {
+            try {
+                const savedGoals = localStorage.getItem(STORAGE_KEYS.GOALS);
+                if (savedGoals) goals = JSON.parse(savedGoals);
+
+                const savedLib = localStorage.getItem(STORAGE_KEYS.LIBRARY);
+                if (savedLib) {
+                    library = JSON.parse(savedLib);
+                } else {
+                    library = [...DEFAULT_LIBRARY];
+                    saveLibrary();
+                }
+
+                const savedLogs = localStorage.getItem(STORAGE_KEYS.LOGS);
+                if (savedLogs) logs = JSON.parse(savedLogs);
+            } catch (e) {
+                console.error("Erreur lecture localStorage", e);
+                library = [...DEFAULT_LIBRARY];
+            }
+        }
+
+        function saveGoals() {
+            localStorage.setItem(STORAGE_KEYS.GOALS, JSON.stringify(goals));
+        }
+
+        function saveLibrary() {
+            localStorage.setItem(STORAGE_KEYS.LIBRARY, JSON.stringify(library));
+        }
+
+        function saveLogs() {
+            localStorage.setItem(STORAGE_KEYS.LOGS, JSON.stringify(logs));
+        }
+
+        // ==========================================
+        // GESTION DES DATES
+        // ==========================================
+        function getDateKey(dateObj) {
+            const year = dateObj.getFullYear();
+            const month = String(dateObj.getMonth() + 1).padStart(2, '0');
+            const day = String(dateObj.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        function formatDateDisplay(dateObj) {
+            const today = new Date();
+            const yesterday = new Date();
+            yesterday.setDate(today.getDate() - 1);
+            const tomorrow = new Date();
+            tomorrow.setDate(today.getDate() + 1);
+
+            const key = getDateKey(dateObj);
+            if (key === getDateKey(today)) return "Aujourd'hui";
+            if (key === getDateKey(yesterday)) return "Hier";
+            if (key === getDateKey(tomorrow)) return "Demain";
+
+            return dateObj.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
+        }
+
+        function changeDate(deltaDays) {
+            currentDate.setDate(currentDate.getDate() + deltaDays);
+            renderAll();
+        }
+
+        function goToToday() {
+            currentDate = new Date();
+            renderAll();
+        }
+
+        function getDayLog(dateKey) {
+            if (!logs[dateKey]) {
+                logs[dateKey] = {
+                    breakfast: [],
+                    lunch: [],
+                    dinner: [],
+                    snack: []
+                };
+            }
+            return logs[dateKey];
+        }
+
+        // ==========================================
+        // GESTION DES OBJECTIFS
+        // ==========================================
+        function toggleGoalsPanel() {
+            const panel = document.getElementById('goals-panel');
+            panel.classList.toggle('hidden');
+        }
+
+        function populateGoalInputs() {
+            document.getElementById('goal-kcal').value = goals.kcal;
+            document.getElementById('goal-carbs').value = goals.carbs;
+            document.getElementById('goal-fat').value = goals.fat;
+            document.getElementById('goal-protein').value = goals.protein;
+        }
+
+        function updateGoals() {
+            goals.kcal = Math.max(1, Number(document.getElementById('goal-kcal').value) || 0);
+            goals.carbs = Math.max(0, Number(document.getElementById('goal-carbs').value) || 0);
+            goals.fat = Math.max(0, Number(document.getElementById('goal-fat').value) || 0);
+            goals.protein = Math.max(0, Number(document.getElementById('goal-protein').value) || 0);
+            saveGoals();
+            renderSummary();
+        }
+
+        // ==========================================
+        // RENDU PRINCIPAL (RÉSUMÉ + REPAS)
+        // ==========================================
+        function renderAll() {
+            document.getElementById('current-date-label').textContent = formatDateDisplay(currentDate);
+            renderSummary();
+            renderMeals();
+            lucide.createIcons();
+        }
+
+        function renderSummary() {
+            const dateKey = getDateKey(currentDate);
+            const dayLog = getDayLog(dateKey);
+
+            let totalKcal = 0;
+            let totalCarbs = 0;
+            let totalFat = 0;
+            let totalProtein = 0;
+
+            Object.values(dayLog).forEach(mealItems => {
+                mealItems.forEach(item => {
+                    totalKcal += item.kcal;
+                    totalCarbs += item.carbs;
+                    totalFat += item.fat;
+                    totalProtein += item.protein;
+                });
+            });
+
+            // Mise à jour texte Calories
+            const roundedKcal = Math.round(totalKcal);
+            document.getElementById('summary-kcal-consumed').textContent = roundedKcal;
+            document.getElementById('summary-kcal-goal').textContent = goals.kcal;
+
+            const remaining = goals.kcal - roundedKcal;
+            const remLabel = document.getElementById('summary-kcal-remaining-label');
+            const remVal = document.getElementById('summary-kcal-remaining');
+            const bar = document.getElementById('kcal-progress-bar');
+
+            const pctKcal = goals.kcal > 0 ? (roundedKcal / goals.kcal) * 100 : 0;
+            bar.style.width = `${Math.min(100, pctKcal)}%`;
+
+            if (remaining >= 0) {
+                remLabel.textContent = "Restantes";
+                remVal.textContent = `${remaining} kcal`;
+                remVal.className = "text-lg font-bold text-emerald-600";
+                bar.className = "h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 transition-all duration-500 ease-out";
+            } else {
+                remLabel.textContent = "Dépassement";
+                remVal.textContent = `+${Math.abs(remaining)} kcal`;
+                remVal.className = "text-lg font-bold text-rose-600";
+                bar.className = "h-full rounded-full bg-gradient-to-r from-amber-500 to-rose-500 transition-all duration-500 ease-out";
+            }
+
+            // Mise à jour des 3 anneaux SVG (circonférence r=40 -> 2 * PI * 40 ≈ 251.327)
+            updateMacroRing('carbs', totalCarbs, goals.carbs);
+            updateMacroRing('fat', totalFat, goals.fat);
+            updateMacroRing('protein', totalProtein, goals.protein);
+        }
+
+        function updateMacroRing(macroKey, consumed, target) {
+            const circumference = 251.327;
+            const ratio = target > 0 ? consumed / target : 0;
+            const clampedRatio = Math.min(1, Math.max(0, ratio));
+            const offset = circumference - (clampedRatio * circumference);
+
+            const ringEl = document.getElementById(`ring-${macroKey}`);
+            ringEl.style.strokeDashoffset = offset;
+
+            const pct = target > 0 ? Math.round(ratio * 100) : 0;
+            document.getElementById(`pct-${macroKey}`).textContent = `${pct}%`;
+            document.getElementById(`val-${macroKey}`).textContent = Math.round(consumed * 10) / 10;
+            document.getElementById(`target-${macroKey}`).textContent = target;
+        }
+
+        function renderMeals() {
+            const container = document.getElementById('meals-container');
+            const dateKey = getDateKey(currentDate);
+            const dayLog = getDayLog(dateKey);
+
+            container.innerHTML = MEAL_CATEGORIES.map(meal => {
+                const items = dayLog[meal.id] || [];
+                const mealKcal = Math.round(items.reduce((sum, i) => sum + i.kcal, 0));
+                const mealCarbs = Math.round(items.reduce((sum, i) => sum + i.carbs, 0));
+                const mealFat = Math.round(items.reduce((sum, i) => sum + i.fat, 0));
+                const mealProtein = Math.round(items.reduce((sum, i) => sum + i.protein, 0));
+
+                const itemsHtml = items.length === 0 
+                    ? `<p class="text-xs text-slate-400 italic py-2">Aucun aliment enregistré pour ce repas.</p>`
+                    : `<ul class="divide-y divide-slate-100">
+                        ${items.map((item, idx) => `
+                            <li class="py-2.5 flex items-center justify-between gap-3 group">
+                                <div class="min-w-0 flex-1">
+                                    <div class="flex items-baseline gap-2">
+                                        <span class="text-sm font-semibold text-slate-800 truncate">${escapeHtml(item.name)}</span>
+                                        <span class="text-xs font-medium text-slate-400 shrink-0">${item.grams}g</span>
+                                    </div>
+                                    <div class="flex items-center gap-2.5 text-[11px] text-slate-500 mt-0.5">
+                                        <span class="text-sky-600 font-medium">G: ${Math.round(item.carbs * 10) / 10}g</span>
+                                        <span class="text-amber-600 font-medium">L: ${Math.round(item.fat * 10) / 10}g</span>
+                                        <span class="text-emerald-600 font-medium">P: ${Math.round(item.protein * 10) / 10}g</span>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-3 shrink-0">
+                                    <span class="text-sm font-bold text-slate-700">${Math.round(item.kcal)} <span class="text-[11px] font-normal text-slate-400">kcal</span></span>
+                                    <button onclick="removeFoodFromMeal('${meal.id}', ${idx})" class="p-1.5 rounded-lg text-slate-300 hover:text-rose-500 hover:bg-rose-50 transition" title="Supprimer">
+                                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                    </button>
+                                </div>
+                            </li>
+                        `).join('')}
+                       </ul>`;
+
+                return `
+                    <section class="bg-white rounded-3xl p-5 border border-slate-200/70 shadow-sm">
+                        <div class="flex items-center justify-between mb-3">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-2xl ${meal.bg} ${meal.color} flex items-center justify-center shrink-0">
+                                    <i data-lucide="${meal.icon}" class="w-5 h-5"></i>
+                                </div>
+                                <div>
+                                    <h2 class="text-base font-bold text-slate-900 leading-tight">${meal.label}</h2>
+                                    <p class="text-xs text-slate-400 font-medium mt-0.5">
+                                        ${items.length > 0 
+                                            ? `${mealKcal} kcal • G: ${mealCarbs}g • L: ${mealFat}g • P: ${mealProtein}g` 
+                                            : '0 kcal'}
+                                    </p>
+                                </div>
+                            </div>
+                            <button onclick="openFoodModal('${meal.id}')" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 hover:bg-emerald-600 text-white text-xs font-bold shadow-xs active:scale-95 transition">
+                                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                                <span>Ajouter</span>
+                            </button>
+                        </div>
+
+                        <div class="border-t border-slate-100 pt-1">
+                            ${itemsHtml}
+                        </div>
+                    </section>
+                `;
+            }).join('');
+        }
+
+        function removeFoodFromMeal(mealId, index) {
+            const dateKey = getDateKey(currentDate);
+            const dayLog = getDayLog(dateKey);
+            dayLog[mealId].splice(index, 1);
+            saveLogs();
+            renderAll();
+            showToast("Aliment retiré");
+        }
+
+        // ==========================================
+        // MODALE D'AJOUT D'ALIMENT & BIBLIOTHÈQUE
+        // ==========================================
+        function openFoodModal(mealId) {
+            activeMealId = mealId;
+            const meal = MEAL_CATEGORIES.find(m => m.id === mealId);
+            document.getElementById('modal-meal-badge').textContent = meal ? meal.label : '';
+            
+            clearSelectedFood();
+            document.getElementById('library-search').value = '';
+            switchModalTab('library');
+            renderLibraryList();
+            
+            document.getElementById('food-modal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeFoodModal() {
+            stopCameraScanner();
+            document.getElementById('food-modal').classList.add('hidden');
+        }
+
+        function switchModalTab(tabName) {
+            if (tabName !== 'scan') {
+                stopCameraScanner();
+            }
+
+            const tabs = ['library', 'scan', 'create'];
+            tabs.forEach(t => {
+                const btn = document.getElementById(`tab-btn-${t}`);
+                const content = document.getElementById(`tab-content-${t}`);
+                if (t === tabName) {
+                    btn.className = "py-2 px-2 rounded-xl text-xs font-bold bg-white text-slate-900 shadow-xs transition flex items-center justify-center gap-1.5";
+                    content.classList.remove('hidden');
+                } else {
+                    btn.className = "py-2 px-2 rounded-xl text-xs font-semibold text-slate-500 hover:text-slate-800 transition flex items-center justify-center gap-1.5";
+                    content.classList.add('hidden');
+                }
+            });
+
+            if (tabName === 'scan') {
+                resetScanState();
+            }
+            lucide.createIcons();
+        }
+
+        // ==========================================
+        // SCANNER DE CODE-BARRES & OPEN FOOD FACTS
+        // ==========================================
+        function resetScanState() {
+            document.getElementById('scanner-ui-wrapper').classList.remove('hidden');
+            document.getElementById('scan-loading').classList.add('hidden');
+            document.getElementById('scan-error').classList.add('hidden');
+            document.getElementById('scan-result-form').classList.add('hidden');
+            document.getElementById('manual-barcode-input').value = '';
+        }
+
+        async function startCameraScanner() {
+            if (typeof Html5Qrcode === 'undefined') {
+                showScanError("La bibliothèque de scan n'a pas pu être chargée. Utilisez la saisie manuelle.");
+                return;
+            }
+
+            try {
+                await stopCameraScanner();
+                document.getElementById('scanner-placeholder').classList.add('hidden');
+                document.getElementById('btn-stop-camera').classList.remove('hidden');
+
+                html5QrScanner = new Html5Qrcode("qr-reader");
+                const config = {
+                    fps: 10,
+                    qrbox: { width: 240, height: 130 },
+                    formatsToSupport: [
+                        Html5QrcodeSupportedFormats.EAN_13,
+                        Html5QrcodeSupportedFormats.EAN_8,
+                        Html5QrcodeSupportedFormats.UPC_A,
+                        Html5QrcodeSupportedFormats.UPC_E
+                    ]
+                };
+
+                await html5QrScanner.start(
+                    { facingMode: "environment" },
+                    config,
+                    async (decodedText) => {
+                        await stopCameraScanner();
+                        fetchOpenFoodFacts(decodedText);
+                    },
+                    () => { /* Ignorer les frames sans code-barres */ }
+                );
+                isScanningCamera = true;
+            } catch (err) {
+                console.error("Erreur accès caméra:", err);
+                await stopCameraScanner();
+                showScanError("Impossible d'accéder à la caméra (vérifiez les autorisations ou utilisez une photo / saisie manuelle).");
+            }
+        }
+
+        async function stopCameraScanner() {
+            if (html5QrScanner && isScanningCamera) {
+                try {
+                    await html5QrScanner.stop();
+                    html5QrScanner.clear();
+                } catch (e) {
+                    console.warn("Arrêt scanner:", e);
+                }
+            }
+            isScanningCamera = false;
+            const placeholder = document.getElementById('scanner-placeholder');
+            const stopBtn = document.getElementById('btn-stop-camera');
+            if (placeholder) placeholder.classList.remove('hidden');
+            if (stopBtn) stopBtn.classList.add('hidden');
+        }
+
+        async function handleScanFromFile(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            await stopCameraScanner();
+            try {
+                const fileScanner = new Html5Qrcode("qr-reader");
+                const decodedText = await fileScanner.scanFile(file, true);
+                fileScanner.clear();
+                fetchOpenFoodFacts(decodedText);
+            } catch (err) {
+                showScanError("Aucun code-barres lisible détecté sur cette image.");
+            } finally {
+                event.target.value = '';
+            }
+        }
+
+        function handleManualBarcodeSubmit(event) {
+            event.preventDefault();
+            const code = document.getElementById('manual-barcode-input').value.trim();
+            if (!code) return;
+            stopCameraScanner();
+            fetchOpenFoodFacts(code);
+        }
+
+        async function fetchOpenFoodFacts(barcode) {
+            const cleanCode = String(barcode).replace(/\D/g, '');
+            if (!cleanCode) {
+                showScanError("Format de code-barres invalide.");
+                return;
+            }
+
+            document.getElementById('scanner-ui-wrapper').classList.add('hidden');
+            document.getElementById('scan-error').classList.add('hidden');
+            document.getElementById('scan-result-form').classList.add('hidden');
+            document.getElementById('scan-loading').classList.remove('hidden');
+
+            try {
+                const response = await fetch(`https://world.openfoodfacts.org/api/v2/product/${cleanCode}.json?fields=product_name,product_name_fr,brands,nutriments,image_front_small_url`);
+                if (!response.ok) throw new Error("Erreur réseau Open Food Facts");
+
+                const data = await response.json();
+                document.getElementById('scan-loading').classList.add('hidden');
+
+                if (data.status !== 1 || !data.product) {
+                    showScanError(`Produit introuvable pour le code ${cleanCode}. Vous pouvez le créer manuellement.`);
+                    return;
+                }
+
+                const prod = data.product;
+                const nutriments = prod.nutriments || {};
+
+                // Construction du nom complet (Nom + Marque)
+                const rawName = prod.product_name_fr || prod.product_name || `Produit ${cleanCode}`;
+                const brand = prod.brands ? prod.brands.split(',')[0].trim() : '';
+                const fullName = brand && !rawName.toLowerCase().includes(brand.toLowerCase())
+                    ? `${rawName} (${brand})`
+                    : rawName;
+
+                // Extraction valeurs pour 100g (Open Food Facts utilise energy-kcal_100g ou conversion depuis kJ)
+                let kcal100 = parseFloat(nutriments['energy-kcal_100g']);
+                if (isNaN(kcal100) && !isNaN(parseFloat(nutriments['energy_100g']))) {
+                    kcal100 = Math.round(parseFloat(nutriments['energy_100g']) / 4.184);
+                }
+                kcal100 = isNaN(kcal100) ? 0 : Math.round(kcal100 * 10) / 10;
+
+                const carbs100 = Math.round((parseFloat(nutriments['carbohydrates_100g']) || 0) * 10) / 10;
+                const fat100 = Math.round((parseFloat(nutriments['fat_100g']) || 0) * 10) / 10;
+                const protein100 = Math.round((parseFloat(nutriments['proteins_100g']) || 0) * 10) / 10;
+
+                // Remplissage de la fiche produit
+                document.getElementById('scan-prod-barcode').textContent = `EAN ${cleanCode}`;
+                document.getElementById('scan-prod-name').value = fullName;
+                document.getElementById('scan-prod-kcal').value = kcal100;
+                document.getElementById('scan-prod-carbs').value = carbs100;
+                document.getElementById('scan-prod-fat').value = fat100;
+                document.getElementById('scan-prod-protein').value = protein100;
+                document.getElementById('scan-prod-grams').value = 100;
+
+                const imgEl = document.getElementById('scan-prod-img');
+                if (prod.image_front_small_url) {
+                    imgEl.src = prod.image_front_small_url;
+                    imgEl.classList.remove('hidden');
+                } else {
+                    imgEl.classList.add('hidden');
+                }
+
+                updateScannedPreview();
+                document.getElementById('scan-result-form').classList.remove('hidden');
+            } catch (err) {
+                console.error(err);
+                document.getElementById('scan-loading').classList.add('hidden');
+                showScanError("Impossible de contacter Open Food Facts. Vérifiez votre connexion internet.");
+            }
+        }
+
+        function showScanError(message) {
+            document.getElementById('scanner-ui-wrapper').classList.add('hidden');
+            document.getElementById('scan-loading').classList.add('hidden');
+            document.getElementById('scan-result-form').classList.add('hidden');
+            document.getElementById('scan-error-text').textContent = message;
+            document.getElementById('scan-error').classList.remove('hidden');
+        }
+
+        function updateScannedPreview() {
+            const kcal = parseFloat(document.getElementById('scan-prod-kcal').value) || 0;
+            const carbs = parseFloat(document.getElementById('scan-prod-carbs').value) || 0;
+            const fat = parseFloat(document.getElementById('scan-prod-fat').value) || 0;
+            const protein = parseFloat(document.getElementById('scan-prod-protein').value) || 0;
+            const grams = Math.max(0, parseFloat(document.getElementById('scan-prod-grams').value) || 0);
+            const ratio = grams / 100;
+
+            document.getElementById('scan-portion-summary').textContent = 
+                `${Math.round(kcal * ratio)} kcal • G:${Math.round(carbs * ratio)}g • L:${Math.round(fat * ratio)}g • P:${Math.round(protein * ratio)}g`;
+        }
+
+        function handleConfirmScannedFood(event) {
+            event.preventDefault();
+            const name = document.getElementById('scan-prod-name').value.trim();
+            const kcal100 = parseFloat(document.getElementById('scan-prod-kcal').value) || 0;
+            const carbs100 = parseFloat(document.getElementById('scan-prod-carbs').value) || 0;
+            const fat100 = parseFloat(document.getElementById('scan-prod-fat').value) || 0;
+            const protein100 = parseFloat(document.getElementById('scan-prod-protein').value) || 0;
+            const grams = Math.max(1, parseFloat(document.getElementById('scan-prod-grams').value) || 100);
+            const saveToLib = document.getElementById('scan-save-lib').checked;
+
+            if (!name) return;
+
+            if (saveToLib) {
+                // Éviter les doublons exacts dans la bibliothèque
+                const exists = library.some(item => item.name.toLowerCase() === name.toLowerCase());
+                if (!exists) {
+                    library.unshift({
+                        id: 'scan_' + Date.now(),
+                        name,
+                        kcal: kcal100,
+                        carbs: carbs100,
+                        fat: fat100,
+                        protein: protein100
+                    });
+                    saveLibrary();
+                }
+            }
+
+            const ratio = grams / 100;
+            addEntryToCurrentMeal({
+                name,
+                grams,
+                kcal: kcal100 * ratio,
+                carbs: carbs100 * ratio,
+                fat: fat100 * ratio,
+                protein: protein100 * ratio
+            });
+
+            closeFoodModal();
+            showToast(`${name} (${grams}g) ajouté`);
+        }
+
+        function renderLibraryList() {
+            const query = document.getElementById('library-search').value.trim().toLowerCase();
+            const listEl = document.getElementById('library-list');
+            
+            const filtered = library.filter(item => item.name.toLowerCase().includes(query));
+            document.getElementById('library-count').textContent = filtered.length;
+
+            if (filtered.length === 0) {
+                listEl.innerHTML = `
+                    <div class="text-center py-6 bg-slate-50 rounded-2xl border border-dashed border-slate-200">
+                        <p class="text-xs text-slate-500 mb-2">Aucun aliment trouvé.</p>
+                        <button onclick="switchModalTab('create')" class="text-xs font-bold text-emerald-600 hover:underline">
+                            + Créer "${escapeHtml(query || 'un nouvel aliment')}"
+                        </button>
+                    </div>
+                `;
+                return;
+            }
+
+            listEl.innerHTML = filtered.map(food => {
+                const isSelected = food.id === selectedLibraryFoodId;
+                return `
+                    <div onclick="selectLibraryFood('${food.id}')" 
+                        class="p-3 rounded-2xl border transition cursor-pointer flex items-center justify-between gap-2 ${isSelected ? 'bg-emerald-50/60 border-emerald-400' : 'bg-white border-slate-200/80 hover:border-emerald-300 hover:bg-slate-50/50'}">
+                        <div class="min-w-0 flex-1">
+                            <h5 class="text-sm font-bold text-slate-800 truncate">${escapeHtml(food.name)}</h5>
+                            <p class="text-[11px] text-slate-500 mt-0.5">
+                                <span class="font-bold text-slate-700">${food.kcal} kcal</span> • 
+                                <span class="text-sky-600">G: ${food.carbs}g</span> • 
+                                <span class="text-amber-600">L: ${food.fat}g</span> • 
+                                <span class="text-emerald-600">P: ${food.protein}g</span>
+                            </p>
+                        </div>
+                        <button onclick="deleteLibraryFood(event, '${food.id}')" class="p-1.5 rounded-lg text-slate-300 hover:text-rose-500 hover:bg-rose-50 transition" title="Supprimer de ma bibliothèque">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        function selectLibraryFood(foodId) {
+            selectedLibraryFoodId = foodId;
+            const food = library.find(f => f.id === foodId);
+            if (!food) return;
+
+            document.getElementById('sel-food-name').textContent = food.name;
+            document.getElementById('sel-food-base').textContent = `Pour 100g : ${food.kcal} kcal • G: ${food.carbs}g • L: ${food.fat}g • P: ${food.protein}g`;
+            document.getElementById('sel-food-grams').value = 100;
+            
+            document.getElementById('selected-food-box').classList.remove('hidden');
+            updateSelectedPreview();
+            renderLibraryList();
+        }
+
+        function clearSelectedFood() {
+            selectedLibraryFoodId = null;
+            document.getElementById('selected-food-box').classList.add('hidden');
+            renderLibraryList();
+        }
+
+        function setQuickGrams(val) {
+            document.getElementById('sel-food-grams').value = val;
+            updateSelectedPreview();
+        }
+
+        function updateSelectedPreview() {
+            const food = library.find(f => f.id === selectedLibraryFoodId);
+            if (!food) return;
+
+            const grams = Math.max(0, Number(document.getElementById('sel-food-grams').value) || 0);
+            const ratio = grams / 100;
+
+            document.getElementById('prev-kcal').textContent = `${Math.round(food.kcal * ratio)} kcal`;
+            document.getElementById('prev-carbs').textContent = `${Math.round(food.carbs * ratio * 10) / 10}g`;
+            document.getElementById('prev-fat').textContent = `${Math.round(food.fat * ratio * 10) / 10}g`;
+            document.getElementById('prev-protein').textContent = `${Math.round(food.protein * ratio * 10) / 10}g`;
+        }
+
+        function confirmAddFromLibrary() {
+            const food = library.find(f => f.id === selectedLibraryFoodId);
+            if (!food) return;
+
+            const grams = Math.max(1, Number(document.getElementById('sel-food-grams').value) || 100);
+            const ratio = grams / 100;
+
+            addEntryToCurrentMeal({
+                name: food.name,
+                grams: grams,
+                kcal: food.kcal * ratio,
+                carbs: food.carbs * ratio,
+                fat: food.fat * ratio,
+                protein: food.protein * ratio
+            });
+
+            closeFoodModal();
+            showToast(`${food.name} (${grams}g) ajouté`);
+        }
+
+        function deleteLibraryFood(event, foodId) {
+            event.stopPropagation();
+            library = library.filter(f => f.id !== foodId);
+            saveLibrary();
+            if (selectedLibraryFoodId === foodId) {
+                clearSelectedFood();
+            } else {
+                renderLibraryList();
+            }
+            showToast("Supprimé de la bibliothèque");
+        }
+
+        function handleCreateNewFood(event) {
+            event.preventDefault();
+            
+            const name = document.getElementById('new-food-name').value.trim();
+            const kcal100 = parseFloat(document.getElementById('new-food-kcal').value) || 0;
+            const carbs100 = parseFloat(document.getElementById('new-food-carbs').value) || 0;
+            const fat100 = parseFloat(document.getElementById('new-food-fat').value) || 0;
+            const protein100 = parseFloat(document.getElementById('new-food-protein').value) || 0;
+            const grams = Math.max(1, parseFloat(document.getElementById('new-food-grams').value) || 100);
+            const saveToLib = document.getElementById('new-food-save-lib').checked;
+
+            if (!name) return;
+
+            if (saveToLib) {
+                const newFood = {
+                    id: 'custom_' + Date.now(),
+                    name,
+                    kcal: kcal100,
+                    carbs: carbs100,
+                    fat: fat100,
+                    protein: protein100
+                };
+                library.unshift(newFood);
+                saveLibrary();
+            }
+
+            const ratio = grams / 100;
+            addEntryToCurrentMeal({
+                name,
+                grams,
+                kcal: kcal100 * ratio,
+                carbs: carbs100 * ratio,
+                fat: fat100 * ratio,
+                protein: protein100 * ratio
+            });
+
+            // Reset form
+            event.target.reset();
+            document.getElementById('new-food-grams').value = 100;
+            document.getElementById('new-food-save-lib').checked = true;
+
+            closeFoodModal();
+            showToast(`${name} ajouté au repas`);
+        }
+
+        function addEntryToCurrentMeal(entry) {
+            const dateKey = getDateKey(currentDate);
+            const dayLog = getDayLog(dateKey);
+            dayLog[activeMealId].push(entry);
+            saveLogs();
+            renderAll();
+        }
+
+        // ==========================================
+        // RÉINITIALISATION JOURNÉE & UTILITAIRES
+        // ==========================================
+        function openResetConfirm() {
+            document.getElementById('reset-modal').classList.remove('hidden');
+        }
+
+        function closeResetConfirm() {
+            document.getElementById('reset-modal').classList.add('hidden');
+        }
+
+        function confirmResetDay() {
+            const dateKey = getDateKey(currentDate);
+            logs[dateKey] = { breakfast: [], lunch: [], dinner: [], snack: [] };
+            saveLogs();
+            closeResetConfirm();
+            renderAll();
+            showToast("Journée réinitialisée");
+        }
+
+        let toastTimeout;
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-message').textContent = msg;
+            toast.classList.remove('opacity-0', 'translate-y-2');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+            }, 2500);
+        }
+
+        function escapeHtml(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        // Lancement au chargement
+        window.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
